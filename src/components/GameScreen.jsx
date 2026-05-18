@@ -36,6 +36,7 @@ export default function GameScreen({ songs, teams, onGameEnd }) {
   const iframeRefs   = useRef({});
   const timerRef     = useRef(null);
   const startTimeRef = useRef(null);
+  const autoPlayRef  = useRef(false);  // set true when advancing to next song
 
   const song       = songs[songIdx];
   const totalSongs = songs.length;
@@ -101,6 +102,14 @@ export default function GameScreen({ songs, teams, onGameEnd }) {
     setWinner(null); setElapsed(0); setIsPlaying(false);
   }, [songIdx]);
 
+  // Auto-play when next song becomes ready (after clicking Next Song / Skip)
+  useEffect(() => {
+    if (!autoPlayRef.current || !playerReady || !song) return;
+    autoPlayRef.current = false;
+    ytCmd(song.youtubeId, 'playVideo');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerReady, song]);
+
   function ytCmd(videoId, func) {
     iframeRefs.current[videoId]?.contentWindow?.postMessage(
       JSON.stringify({ event: 'command', func, args: [] }), '*'
@@ -137,6 +146,7 @@ export default function GameScreen({ songs, teams, onGameEnd }) {
     if (songIdx + 1 >= totalSongs) { onGameEnd(scores); return; }
     const next = songs.findIndex((s, i) => i > songIdx && !errorIds.has(s.youtubeId));
     if (next === -1) { onGameEnd(scores); return; }
+    autoPlayRef.current = true;  // trigger auto-play once the next song is ready
     setSongIdx(next);
     setActiveTeamIdx(i => (i + 1) % teams.length);
   }
